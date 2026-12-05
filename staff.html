@@ -162,8 +162,21 @@
             <label class="field-label" for="walkin-name" data-i18n="wizard.name">Full name</label>
           </div>
         </div>
+        <div class="field">
+          <label class="caption" for="walkin-priority">Priority Level</label>
+          <select class="field-input" id="walkin-priority" style="padding:12px 14px;height:auto">
+            <option value="routine">Routine / Checkup (Level 3)</option>
+            <option value="daily_life">Daily Life Problem / Urgent (Level 2)</option>
+            <option value="emergency">Emergency / Critical (Level 1)</option>
+          </select>
+        </div>
+        <div class="field" id="walkin-reason-field" hidden>
+          <label class="caption" for="walkin-reason">Reason <span style="color:var(--danger)">*</span></label>
+          <textarea class="textarea" id="walkin-reason" placeholder="Describe the urgent condition or symptom…" rows="2"></textarea>
+          <p class="field-message" id="walkin-reason-msg">A reason is required for emergency and urgent tokens.</p>
+        </div>
         <button class="btn btn-primary btn-lg" type="submit" id="walkin-submit">
-          <span class="btn-label" data-i18n="common.confirm">Confirm</span>
+          <span class="btn-label" data-i18n="common.confirm">Issue Token</span>
           <span class="spinner" aria-hidden="true"></span>
         </button>
       </form>
@@ -181,8 +194,8 @@
       </div>
       <form id="priority-form" class="stack">
         <div class="segmented" role="radiogroup">
-          <button class="segmented-btn is-active" type="button" data-priority="normal">Normal</button>
-          <button class="segmented-btn" type="button" data-priority="priority">Priority</button>
+          <button class="segmented-btn is-active" type="button" data-priority="routine">Routine</button>
+          <button class="segmented-btn" type="button" data-priority="daily_life">Urgent</button>
           <button class="segmented-btn" type="button" data-priority="emergency">Emergency</button>
         </div>
         <div class="field">

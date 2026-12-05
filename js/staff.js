@@ -32,7 +32,7 @@ function chip(kind, label) {
 
 async function boot() {
   bindOffline();
-  const user = await requireAuth(["staff", "admin"]);
+  const user = await requireAuth(["staff", "admin", "hospital"]);
   if (!user) return;
 
   const body = document.getElementById("queue-body");
@@ -46,7 +46,7 @@ async function boot() {
   let board = null;
   let doctors = [];
   let priorityTarget = null;
-  let priorityClass = "normal";
+  let priorityClass = "routine";
 
   document.getElementById("dept-label").textContent = user.department_name || "";
 
@@ -77,7 +77,7 @@ async function boot() {
         const pri = el("button", { class: "btn btn-sm btn-secondary", type: "button", "data-i18n": "staff.setPriority" }, [t("staff.setPriority")]);
         pri.addEventListener("click", () => {
           priorityTarget = row.token_id;
-          priorityClass = row.priority_class || "normal";
+          priorityClass = row.priority_class || "routine";
           document.querySelectorAll("[data-priority]").forEach((b) => {
             b.classList.toggle("is-active", b.getAttribute("data-priority") === priorityClass);
           });
@@ -164,15 +164,31 @@ async function boot() {
   document.getElementById("walkin-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const name = document.getElementById("walkin-name");
+    const prioritySelect = document.getElementById("walkin-priority");
+    const reasonInput = document.getElementById("walkin-reason");
+    const reasonMsg = document.getElementById("walkin-reason-msg");
     const submit = document.getElementById("walkin-submit");
+    const priorityClass = prioritySelect ? prioritySelect.value : "routine";
+
     if (!name.value.trim()) {
       shake(name.closest(".field"));
       return;
     }
+
+    // Validate reason for urgent/emergency
+    if (priorityClass !== "routine" && !(reasonInput && reasonInput.value.trim())) {
+      if (reasonMsg) reasonMsg.classList.add("is-on");
+      if (reasonInput) shake(reasonInput.closest ? reasonInput.closest(".field") : reasonInput);
+      return;
+    }
+
     setLoading(submit, true);
     const res = await api.issueWalkIn({
       name: name.value.trim(),
       department_id: user.department_id,
+      priority_class: priorityClass,
+      priority_reason: (reasonInput && reasonInput.value.trim()) || null,
+      symptoms: (reasonInput && reasonInput.value.trim()) || null,
     });
     setLoading(submit, false);
     if (!res.ok) {
@@ -181,9 +197,24 @@ async function boot() {
     }
     toast(res.data.token_number);
     name.value = "";
+    if (prioritySelect) prioritySelect.value = "routine";
+    if (reasonInput) reasonInput.value = "";
+    const reasonField = document.getElementById("walkin-reason-field");
+    if (reasonField) reasonField.hidden = true;
     closeModal("walkin");
     await load();
   });
+
+  // Show/hide reason field based on priority selection
+  const walkinPriority = document.getElementById("walkin-priority");
+  if (walkinPriority) {
+    walkinPriority.addEventListener("change", () => {
+      const reasonField = document.getElementById("walkin-reason-field");
+      if (reasonField) {
+        reasonField.hidden = walkinPriority.value === "routine";
+      }
+    });
+  }
 
   document.querySelectorAll("[data-priority]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -196,7 +227,7 @@ async function boot() {
     event.preventDefault();
     const reason = document.getElementById("priority-reason");
     const msg = document.getElementById("reason-message");
-    if (priorityClass !== "normal" && !reason.value.trim()) {
+    if (priorityClass !== "routine" && !reason.value.trim()) {
       msg.classList.add("is-on");
       shake(reason.closest(".field"));
       return;

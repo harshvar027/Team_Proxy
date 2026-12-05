@@ -40,6 +40,7 @@ def list_users(
     out = []
     for u in users:
         dept_name = u.department.name if u.department else None
+        h_name = u.hospital.name if u.hospital else None
         out.append(
             UserOut(
                 id=u.id,
@@ -47,6 +48,10 @@ def list_users(
                 role=u.role,
                 department_id=u.department_id,
                 department_name=dept_name,
+                hospital_id=u.hospital_id,
+                hospital_name=h_name,
+                full_name=u.full_name,
+                phone=u.phone,
                 active=u.active,
                 must_change_password=u.must_change_password,
                 created_at=u.created_at,
@@ -152,12 +157,17 @@ def toggle_user(
 
     db.commit()
     dept_name = target.department.name if target.department else None
+    h_name = target.hospital.name if target.hospital else None
     return UserOut(
         id=target.id,
         username=target.username,
         role=target.role,
         department_id=target.department_id,
         department_name=dept_name,
+        hospital_id=target.hospital_id,
+        hospital_name=h_name,
+        full_name=target.full_name,
+        phone=target.phone,
         active=target.active,
         must_change_password=target.must_change_password,
         created_at=target.created_at,
@@ -372,6 +382,14 @@ def get_daily_summary(
     no_show_cnt = len(no_show_tokens)
     no_show_rate = round((no_show_cnt / total_tokens * 100), 1) if total_tokens > 0 else 0.0
 
+    # Hourly breakdown (08:00–15:00, 8 slots)
+    hour_map: dict[int, int] = {}
+    for t in tokens:
+        if t.created_at:
+            hr = t.created_at.hour
+            hour_map[hr] = hour_map.get(hr, 0) + 1
+    hourly = [hour_map.get(h, 0) for h in range(8, 16)]
+
     # Department breakdown
     depts = db.query(Department).all()
     by_dept = []
@@ -402,6 +420,7 @@ def get_daily_summary(
         no_show_count=no_show_cnt,
         no_show_rate=no_show_rate,
         by_department=by_dept,
+        hourly=hourly,
     )
 
 

@@ -258,7 +258,9 @@ async function boot() {
       if (t.status === "waiting") {
         const btnCall = el("button", { class: "btn btn-sm btn-primary", type: "button", text: "Call" });
         btnCall.addEventListener("click", async () => {
-          await api.callNext();
+          const res = await api.callNextInDept(t.department_id);
+          if (res.ok) toast(`Called ${res.data.token_number}`);
+          else toast(res.error || "Could not call next patient");
           loadAllQueues();
         });
         actions.append(btnCall);
@@ -442,11 +444,15 @@ async function boot() {
     updateCount(document.getElementById("kpi-served"), s.patients_served);
     updateCount(document.getElementById("kpi-wait"), s.average_wait_minutes);
     updateCount(document.getElementById("kpi-noshow"), s.no_show_count);
-    document.getElementById("kpi-peak").textContent = s.peak_hour;
+    document.getElementById("kpi-peak").textContent = s.peak_hour || "—";
     const svg = document.getElementById("overview-chart");
     const labels = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00"];
-    svgLineChart(svg, [{ name: "Patients", values: s.hourly }], { alt: "Hourly patients served" });
-    bindChartHover(svg, document.getElementById("overview-tip"), labels, [{ name: "Patients", values: s.hourly }]);
+    const hourlyValues = Array.isArray(s.hourly) && s.hourly.length ? s.hourly : new Array(8).fill(0);
+    if (svg) {
+      svgLineChart(svg, [{ name: "Patients", values: hourlyValues }], { alt: "Hourly patients served" });
+      const tip = document.getElementById("overview-tip");
+      if (tip) bindChartHover(svg, tip, labels, [{ name: "Patients", values: hourlyValues }]);
+    }
   };
 
   const loadUsers = async () => {

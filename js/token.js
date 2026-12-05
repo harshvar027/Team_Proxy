@@ -436,6 +436,15 @@ async function boot() {
           return;
         }
       }
+      // Step 1 → 2: validate that non-routine priority has a reason
+      if (step === 1 && selectedPriority !== "routine") {
+        if (!symptomsInput.value.trim()) {
+          symptomsInput.placeholder = "Please describe your symptoms or reason for urgency.";
+          shake(symptomsInput);
+          toast("Please describe your symptoms or reason for the priority level.");
+          return;
+        }
+      }
       if (step === 2 && !deptSelect.value) return;
       showStep(step + 1);
     });
@@ -448,14 +457,18 @@ async function boot() {
   // Final Token Generation
   yesBtn.addEventListener("click", async () => {
     setLoading(yesBtn, true);
+    const symptomsVal = symptomsInput.value.trim();
+    // For non-routine priorities, reason is required — use symptoms as the reason if no explicit one
+    const priorityReason = symptomsVal || (selectedPriority !== "routine" ? "Priority triage requested" : null);
+
     const res = await api.requestToken({
       name: nameInput.value.trim(),
       phone: phoneInput.value.trim() || null,
       department_id: Number(deptSelect.value),
       hospital_id: hospitalId,
       priority_class: selectedPriority,
-      priority_reason: symptomsInput.value.trim() || (selectedPriority !== "routine" ? "Priority triage" : null),
-      symptoms: symptomsInput.value.trim() || null,
+      priority_reason: priorityReason,
+      symptoms: symptomsVal || null,
       language: getLanguage(),
     });
     setLoading(yesBtn, false);

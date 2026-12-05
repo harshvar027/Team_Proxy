@@ -4,7 +4,7 @@ Pydantic request/response schemas with strict validation.
 Includes Hospital registration, 3-tier patient priority, and AI triage schemas.
 """
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from datetime import datetime, date
 from typing import Optional
 
@@ -179,6 +179,17 @@ class TokenRequest(BaseModel):
     hospital_code: Optional[str] = Field(default=None, max_length=50)
     language: str = Field(default="en", pattern=r"^(en|hi|mr|ta|te|bn)$")
 
+    @model_validator(mode="after")
+    def reason_required_for_urgent(self) -> "TokenRequest":
+        """Emergency and daily_life tokens must include a priority reason."""
+        if self.priority_class in ("emergency", "daily_life", "priority"):
+            reason = (self.priority_reason or "").strip()
+            if not reason:
+                raise ValueError(
+                    "priority_reason is required when priority_class is 'emergency' or 'daily_life'"
+                )
+        return self
+
 
 class TokenIssueByStaff(BaseModel):
     """Staff or hospital admin issues a walk-in / emergency token."""
@@ -191,6 +202,17 @@ class TokenIssueByStaff(BaseModel):
     priority_class: str = Field(default="routine", pattern=r"^(emergency|daily_life|routine|normal|priority)$")
     priority_reason: Optional[str] = Field(default=None, max_length=255)
     symptoms: Optional[str] = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def reason_required_for_urgent(self) -> "TokenIssueByStaff":
+        """Emergency and daily_life tokens must include a priority reason."""
+        if self.priority_class in ("emergency", "daily_life", "priority"):
+            reason = (self.priority_reason or "").strip()
+            if not reason:
+                raise ValueError(
+                    "priority_reason is required when priority_class is 'emergency' or 'daily_life'"
+                )
+        return self
 
 
 class TokenOut(BaseModel):
@@ -235,6 +257,17 @@ class SetPriorityRequest(BaseModel):
     priority_class: str = Field(..., pattern=r"^(emergency|daily_life|routine|normal|priority)$")
     priority_reason: Optional[str] = Field(default=None, max_length=255)
     department_id: Optional[int] = None
+
+    @model_validator(mode="after")
+    def reason_required_for_urgent(self) -> "SetPriorityRequest":
+        """Emergency and daily_life tokens must include a priority reason."""
+        if self.priority_class in ("emergency", "daily_life", "priority"):
+            reason = (self.priority_reason or "").strip()
+            if not reason:
+                raise ValueError(
+                    "priority_reason is required when priority_class is 'emergency' or 'daily_life'"
+                )
+        return self
 
 
 # ── AI Triage ─────────────────────────────────────────────────────────────
@@ -332,6 +365,7 @@ class DailySummary(BaseModel):
     no_show_count: int
     no_show_rate: float
     by_department: list[dict]
+    hourly: Optional[list[int]] = None
 
 
 # ── Simulation ─────────────────────────────────────────────────────────────

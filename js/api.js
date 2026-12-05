@@ -444,6 +444,12 @@ export const api = {
     return request("/api/staff/call-next", { method: "POST" });
   },
 
+  async callNextInDept(department_id) {
+    if (MOCK_MODE) return this.callNext();
+    const q = department_id ? `?department_id=${department_id}` : "";
+    return request(`/api/staff/call-next${q}`, { method: "POST" });
+  },
+
   async markDone(token_id) {
     if (MOCK_MODE) {
       const t = tokens.find((x) => x.id === Number(token_id));
@@ -473,13 +479,13 @@ export const api = {
   async setPriority(token_id, priority_class, priority_reason) {
     if (MOCK_MODE) {
       await wait(180);
-      if (priority_class !== "normal" && !String(priority_reason || "").trim()) {
+      if (priority_class !== "routine" && !String(priority_reason || "").trim()) {
         return fail(400, "A reason is required");
       }
       const t = tokens.find((x) => x.id === Number(token_id));
       if (t) {
         t.priority_class = priority_class;
-        t.priority_reason = priority_class === "normal" ? null : priority_reason;
+        t.priority_reason = priority_class === "routine" ? null : priority_reason;
         addAudit("set_priority", `${t.token_number} to ${priority_class}. Reason: ${priority_reason || "—"}`);
       }
       return ok(t ? publicToken(t) : {});
