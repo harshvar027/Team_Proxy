@@ -22,7 +22,13 @@ import app.models  # noqa: F401 — registers all tables on Base.metadata
 config = context.config
 
 # Override the ini-file sqlalchemy.url with the one from our settings
-config.set_main_option("sqlalchemy.url", settings.database_url)
+# Rewrite postgres:// to postgresql+psycopg2:// for Railway compatibility
+_db_url = settings.database_url
+if _db_url.startswith("postgres://"):
+    _db_url = _db_url.replace("postgres://", "postgresql+psycopg2://", 1)
+elif _db_url.startswith("postgresql://") and "+psycopg" not in _db_url:
+    _db_url = _db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+config.set_main_option("sqlalchemy.url", _db_url)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
