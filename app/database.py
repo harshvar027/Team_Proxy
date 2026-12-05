@@ -28,6 +28,7 @@ engine = create_engine(
     connect_args=connect_args,
     echo=False,
     pool_pre_ping=True,
+    pool_reset_on_return="rollback",
 )
 
 
