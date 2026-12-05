@@ -9,23 +9,33 @@ from sqlalchemy.orm import sessionmaker, DeclarativeBase
 from app.config import settings
 
 
+_db_url = settings.database_url
+
+# Railway provides postgresql:// URLs; SQLAlchemy 2.x needs postgresql+psycopg2://
+if _db_url.startswith("postgres://"):
+    _db_url = _db_url.replace("postgres://", "postgresql+psycopg2://", 1)
+elif _db_url.startswith("postgresql://") and "+psycopg" not in _db_url:
+    _db_url = _db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+
 # For SQLite we need check_same_thread=False so FastAPI's thread pool works.
 connect_args = {}
-if settings.database_url.startswith("sqlite"):
+if _db_url.startswith("sqlite"):
     connect_args["check_same_thread"] = False
 
 engine = create_engine(
-    settings.database_url,
+    _db_url,
     connect_args=connect_args,
     echo=False,
     pool_pre_ping=True,
 )
 
 
-# Enable WAL mode and foreign keys on every new SQLite connection.
+# Enable WAL mode and foreign keys on every new SQLite connection only.
 @event.listens_for(engine, "connect")
 def _set_sqlite_pragmas(dbapi_conn, _connection_record):
-    """Set WAL journal mode and enforce foreign keys for SQLite."""
+    """Set WAL journal mode and enforce foreign keys for SQLite only."""
+    if not _db_url.startswith("sqlite"):
+        return
     cursor = dbapi_conn.cursor()
     cursor.execute("PRAGMA journal_mode=WAL;")
     cursor.execute("PRAGMA foreign_keys=ON;")
