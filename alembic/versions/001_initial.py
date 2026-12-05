@@ -14,8 +14,27 @@ down_revision: Union[str, None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
+# Use true/false strings — work on both SQLite and PostgreSQL
+_true = sa.text("true")
+_false = sa.text("false")
+
 
 def upgrade() -> None:
+    # --- hospitals ---
+    op.create_table(
+        "hospitals",
+        sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+        sa.Column("name", sa.String(150), nullable=False),
+        sa.Column("code", sa.String(30), nullable=False, unique=True),
+        sa.Column("location", sa.String(255), nullable=False),
+        sa.Column("coordinator_name", sa.String(100), nullable=False),
+        sa.Column("coordinator_phone", sa.String(30), nullable=False),
+        sa.Column("emergency_phone", sa.String(30), nullable=True),
+        sa.Column("email", sa.String(100), nullable=True),
+        sa.Column("description", sa.Text, nullable=True),
+        sa.Column("created_at", sa.DateTime, nullable=False, server_default=sa.func.now()),
+    )
+
     # --- departments ---
     op.create_table(
         "departments",
@@ -23,6 +42,7 @@ def upgrade() -> None:
         sa.Column("name", sa.String(100), nullable=False, unique=True),
         sa.Column("code", sa.String(10), nullable=False, unique=True),
         sa.Column("avg_service_minutes", sa.Float, nullable=False, server_default="8.0"),
+        sa.Column("hospital_id", sa.Integer, sa.ForeignKey("hospitals.id"), nullable=True),
     )
 
     # --- doctors ---
@@ -31,7 +51,7 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
         sa.Column("name", sa.String(100), nullable=False),
         sa.Column("department_id", sa.Integer, sa.ForeignKey("departments.id"), nullable=False),
-        sa.Column("active", sa.Boolean, nullable=False, server_default=sa.text("1")),
+        sa.Column("active", sa.Boolean, nullable=False, server_default=_true),
     )
 
     # --- users ---
@@ -40,11 +60,14 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
         sa.Column("username", sa.String(50), nullable=False, unique=True),
         sa.Column("password_hash", sa.String(255), nullable=False),
-        sa.Column("role", sa.String(10), nullable=False),
+        sa.Column("role", sa.String(20), nullable=False),
+        sa.Column("hospital_id", sa.Integer, sa.ForeignKey("hospitals.id"), nullable=True),
         sa.Column("department_id", sa.Integer, sa.ForeignKey("departments.id"), nullable=True),
-        sa.Column("active", sa.Boolean, nullable=False, server_default=sa.text("1")),
-        sa.Column("must_change_password", sa.Boolean, nullable=False, server_default=sa.text("1")),
-        sa.Column("failed_logins", sa.Integer, nullable=False, server_default=sa.text("0")),
+        sa.Column("full_name", sa.String(100), nullable=True),
+        sa.Column("phone", sa.String(30), nullable=True),
+        sa.Column("active", sa.Boolean, nullable=False, server_default=_true),
+        sa.Column("must_change_password", sa.Boolean, nullable=False, server_default=_false),
+        sa.Column("failed_logins", sa.Integer, nullable=False, server_default="0"),
         sa.Column("locked_until", sa.DateTime, nullable=True),
         sa.Column("created_at", sa.DateTime, nullable=False, server_default=sa.func.now()),
         sa.Column("last_login", sa.DateTime, nullable=True),
@@ -56,7 +79,8 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
         sa.Column("name", sa.String(100), nullable=False),
         sa.Column("phone", sa.String(20), nullable=True),
-        sa.Column("language", sa.String(5), nullable=False, server_default="en"),
+        sa.Column("email", sa.String(100), nullable=True),
+        sa.Column("language", sa.String(10), nullable=False, server_default="en"),
     )
 
     # --- tokens ---
@@ -67,8 +91,10 @@ def upgrade() -> None:
         sa.Column("service_date", sa.Date, nullable=False),
         sa.Column("department_id", sa.Integer, sa.ForeignKey("departments.id"), nullable=False),
         sa.Column("patient_id", sa.Integer, sa.ForeignKey("patients.id"), nullable=False),
-        sa.Column("priority_class", sa.String(20), nullable=False, server_default="normal"),
+        sa.Column("hospital_id", sa.Integer, sa.ForeignKey("hospitals.id"), nullable=True),
+        sa.Column("priority_class", sa.String(20), nullable=False, server_default="routine"),
         sa.Column("priority_reason", sa.String(255), nullable=True),
+        sa.Column("symptoms", sa.Text, nullable=True),
         sa.Column("status", sa.String(20), nullable=False, server_default="waiting"),
         sa.Column("pin_hash", sa.String(255), nullable=False),
         sa.Column("issued_by_user_id", sa.Integer, sa.ForeignKey("users.id"), nullable=True),
@@ -124,3 +150,4 @@ def downgrade() -> None:
     op.drop_table("users")
     op.drop_table("doctors")
     op.drop_table("departments")
+    op.drop_table("hospitals")
