@@ -8,6 +8,7 @@ pydantic-settings>=2.5.0
 sqlalchemy>=2.0.0
 alembic>=1.13.0
 aiosqlite>=0.20.0
+psycopg2-binary>=2.9.0
 
 # --- Security ---
 argon2-cffi>=23.1.0
