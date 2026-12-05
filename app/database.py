@@ -11,7 +11,8 @@ from app.config import settings
 
 _db_url = settings.database_url
 
-# Railway provides postgresql:// URLs; SQLAlchemy 2.x needs postgresql+psycopg2://
+# Normalize PostgreSQL URLs for SQLAlchemy 2.x:
+# Railway gives postgres:// or postgresql:// — rewrite to use psycopg2 explicitly
 if _db_url.startswith("postgres://"):
     _db_url = _db_url.replace("postgres://", "postgresql+psycopg2://", 1)
 elif _db_url.startswith("postgresql://") and "+psycopg" not in _db_url:
