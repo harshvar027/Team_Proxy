@@ -18,6 +18,10 @@ from app.routers import auth, patient, staff, admin, simulation
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Create all tables if they don't exist yet (safe on repeated runs)
+    from app.database import Base, engine
+    from app import models  # noqa: F401 — ensures all models are registered
+    Base.metadata.create_all(bind=engine)
     print(f"🏥 Baari is running at http://{settings.host}:{settings.port}")
     print(f"   Database: {settings.database_url}")
     yield
