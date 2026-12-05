@@ -2,7 +2,7 @@
 builder = "nixpacks"
 
 [deploy]
-startCommand = "python -c \"from app.database import Base, engine; from app import models; Base.metadata.create_all(bind=engine); print('Tables created')\" && python -m scripts.seed || true && uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+startCommand = "python -c \"from app.database import Base, engine; from app import models; Base.metadata.create_all(bind=engine); print('Tables OK')\" && python -m scripts.seed || true && uvicorn app.main:app --host 0.0.0.0 --port $PORT"
 healthcheckPath = "/api/health"
 healthcheckTimeout = 30
 restartPolicyType = "on_failure"
